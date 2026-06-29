@@ -1,0 +1,267 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap');
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { 
+    font-family: 'Outfit', sans-serif; 
+    background: #060d1a; 
+    color: #f1f5f9; 
+    min-height: 100vh;
+    line-height: 1.6;
+}
+
+/* Acessibilidade: Focus visible para navegação por teclado */
+*:focus-visible {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+button:focus-visible, input:focus-visible, select:focus-visible {
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5);
+}
+
+/* Reduz animações para usuários que preferem movimento reduzido */
+@media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+.glass { 
+    background: rgba(15, 25, 50, 0.75); 
+    backdrop-filter: blur(16px); 
+    border: 1px solid rgba(99,179,237,0.12);
+    transition: all 0.3s ease;
+}
+.glass-light { 
+    background: rgba(30, 50, 90, 0.5); 
+    backdrop-filter: blur(8px); 
+    border: 1px solid rgba(99,179,237,0.1);
+    transition: all 0.3s ease;
+}
+
+input[type=range] {
+    -webkit-appearance: none;
+    width: 100%; 
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255,255,255,0.1);
+    outline: none;
+    transition: background 0.2s;
+}
+
+input[type=range]:hover {
+    background: rgba(255,255,255,0.15);
+}
+
+input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; 
+    height: 18px;
+    border-radius: 50%;
+    background: #3b82f6;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(59,130,246,0.6);
+    transition: transform 0.1s, box-shadow 0.2s;
+}
+
+input[type=range]::-webkit-slider-thumb:hover { 
+    transform: scale(1.2);
+    box-shadow: 0 0 15px rgba(59,130,246,0.8);
+}
+
+input[type=range]::-webkit-slider-thumb:active { 
+    transform: scale(1.15);
+}
+
+input[type=range]::-moz-range-thumb {
+    width: 18px; 
+    height: 18px;
+    border-radius: 50%;
+    background: #3b82f6;
+    cursor: pointer;
+    border: none;
+    box-shadow: 0 0 10px rgba(59,130,246,0.6);
+    transition: transform 0.1s, box-shadow 0.2s;
+}
+
+input[type=range]::-webkit-slider-runnable-track {
+    border-radius: 3px;
+}
+
+.event-card { 
+    animation: slideIn 0.5s ease-out forwards; 
+}
+@keyframes slideIn { 
+    from { transform: translateX(-20px); opacity: 0; } 
+    to { transform: translateX(0); opacity: 1; } 
+}
+
+.badge-earned { 
+    animation: badgePop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); 
+}
+@keyframes badgePop { 
+    0% { transform: scale(0.5); opacity: 0; } 
+    100% { transform: scale(1); opacity: 1; } 
+}
+
+.indicator-bar { 
+    transition: width 0.8s ease; 
+}
+
+.pulse-ring {
+    animation: pulseRing 2s ease infinite;
+}
+@keyframes pulseRing {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(59,130,246,0.4); }
+    50% { box-shadow: 0 0 0 8px rgba(59,130,246,0); }
+}
+
+.city-bg {
+    background: linear-gradient(180deg, #060d1a 0%, #0a1628 50%, #0f1e38 100%);
+}
+
+.mandate-pip { 
+    width: 8px; 
+    height: 8px; 
+    border-radius: 50%; 
+    transition: all 0.3s;
+    border: 1px solid rgba(255,255,255,0.1);
+}
+.mandate-pip.done { 
+    background: #3b82f6;
+    border-color: #3b82f6;
+}
+.mandate-pip.current { 
+    background: #60a5fa; 
+    animation: pulseRing 1.5s ease infinite;
+    border-color: #60a5fa;
+}
+.mandate-pip.todo { 
+    background: rgba(255,255,255,0.05);
+    border-color: rgba(255,255,255,0.1);
+}
+
+.ai-typing::after {
+    content: '▋';
+    animation: blink 1s step-end infinite;
+}
+@keyframes blink { 
+    0%,100% { opacity: 1; } 
+    50% { opacity: 0; } 
+}
+
+#modal-overlay {
+    display: none;
+    position: fixed; 
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+#modal-overlay.show { 
+    display: flex; 
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    transition: all 0.2s;
+    border: none;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 700;
+    border-radius: 1rem;
+    padding: 0.75rem 1rem;
+    color: white;
+}
+
+.btn-primary:hover { 
+    background: linear-gradient(135deg, #3b82f6, #2563eb); 
+    transform: translateY(-2px); 
+    box-shadow: 0 8px 25px rgba(37,99,235,0.4);
+}
+
+.btn-primary:active { 
+    transform: translateY(0);
+}
+
+.btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.notification {
+    position: fixed; 
+    top: 80px; 
+    right: 16px; 
+    z-index: 99;
+    animation: notifIn 0.4s ease, notifOut 0.4s ease 3.5s forwards;
+    pointer-events: none;
+}
+@keyframes notifIn { 
+    from { transform: translateX(100%); opacity: 0; } 
+    to { transform: translateX(0); opacity: 1; } 
+}
+@keyframes notifOut { 
+    from { opacity: 1; } 
+    to { opacity: 0; transform: translateY(-10px); } 
+}
+
+.track-fill {
+    transition: width 0.6s ease;
+    height: 100%;
+    border-radius: 3px;
+}
+
+.overflow-budget { 
+    animation: shake 0.3s ease; 
+}
+@keyframes shake { 
+    0%,100%{ transform: translateX(0); } 
+    25%{ transform: translateX(-4px); } 
+    75%{ transform: translateX(4px); } 
+}
+
+/* Responsividade melhorada */
+@media (max-width: 768px) {
+    body { font-size: 14px; }
+    
+    nav { padding: 0.75rem 1rem; }
+    
+    main { grid-template-columns: 1fr; margin-top: 1rem; }
+    
+    .lg\:col-span-3, .lg\:col-span-6 { grid-column: span 1 / -1; }
+    
+    #modal-overlay { padding: 1rem; }
+    
+    .glass { padding: 1.25rem; }
+    
+    button { font-size: 0.875rem; padding: 0.5rem 0.75rem; }
+
+    .notification { 
+        max-width: calc(100vw - 2rem);
+        right: 1rem;
+        left: 1rem;
+    }
+}
+
+@media (max-width: 480px) {
+    nav { flex-direction: column; gap: 0.5rem; }
+    
+    .glass { border-radius: 1.25rem; }
+
+    main { padding-bottom: 2rem; }
+}
+
+/* Modo escuro - já configurado como padrão */
+@media (prefers-color-scheme: dark) {
+    body { background: #060d1a; }
+}

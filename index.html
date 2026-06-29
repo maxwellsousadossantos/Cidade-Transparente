@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Simulador interativo de gestão pública municipal - Aprenda sobre orçamento, transparência fiscal e desenvolvimento urbano">
+    <meta name="theme-color" content="#060d1a">
+    <title>Cidade Transparente PRO - Simulador de Gestão Pública</title>
+    <script>
+        // Suprime aviso de CDN do Tailwind em desenvolvimento
+        const _warn = console.warn.bind(console);
+        console.warn = (...args) => {
+            if (typeof args[0] === 'string' && args[0].includes('cdn.tailwindcss.com')) return;
+            _warn(...args);
+        };
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="city-bg pb-16">
+
+    <!-- Modal Fim de Mandato -->
+    <div id="modal-overlay" role="dialog" aria-labelledby="modal-title" aria-modal="true">
+        <div class="glass max-w-lg w-full mx-4 p-8 rounded-3xl text-center">
+            <div id="modal-icon" class="text-6xl mb-4" aria-hidden="true">🏆</div>
+            <h2 id="modal-title" class="text-2xl font-bold mb-2">Mandato Concluído!</h2>
+            <p id="modal-desc" class="text-slate-300 text-sm mb-6">Sua gestão foi avaliada pelo povo.</p>
+            <div id="modal-stats" class="grid grid-cols-2 gap-3 mb-8 text-left" role="region" aria-label="Estatísticas finais"></div>
+            <div class="flex gap-3" role="group" aria-label="Ações finais">
+                <button onclick="novoMandato()" class="flex-1 btn-primary text-white font-bold py-3 rounded-2xl">
+                    <i class="fas fa-rotate-right mr-2" aria-hidden="true"></i> Novo Mandato
+                </button>
+                <button onclick="location.reload()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 rounded-2xl transition-colors">
+                    <i class="fas fa-home mr-2" aria-hidden="true"></i> Reiniciar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Bar -->
+    <nav class="sticky top-0 z-50 glass border-b border-white/5 px-4 py-3" role="navigation" aria-label="Barra de informações principais">
+        <div class="container mx-auto flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-600 p-2 rounded-xl shadow-lg shadow-blue-500/30 pulse-ring" aria-hidden="true">
+                    <i class="fas fa-landmark text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base leading-tight">Cidade Transparente</h1>
+                    <p class="text-[9px] uppercase tracking-widest text-blue-400 font-semibold">Simulador de Gestão Pública</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3 flex-wrap" role="region" aria-label="Informações do jogo">
+                <!-- Mandato -->
+                <div class="glass-light px-4 py-2 rounded-2xl" aria-live="polite" aria-atomic="true">
+                    <p class="text-[9px] text-slate-400 uppercase mb-1 text-center">Mandato <span id="mandato-num" role="status">1</span></p>
+                    <div class="flex gap-1.5 justify-center" id="mandate-pips" role="progressbar" aria-valuemin="0" aria-valuemax="4" aria-valuenow="1">
+                        <div class="mandate-pip current" aria-label="Turno 1 concluído"></div>
+                        <div class="mandate-pip todo" aria-label="Turno 2 pendente"></div>
+                        <div class="mandate-pip todo" aria-label="Turno 3 pendente"></div>
+                        <div class="mandate-pip todo" aria-label="Turno 4 pendente"></div>
+                    </div>
+                </div>
+                <!-- Orçamento -->
+                <div class="glass-light px-4 py-2 rounded-2xl text-center" aria-live="polite" aria-atomic="true">
+                    <p class="text-[9px] text-slate-400 uppercase">Tesouro</p>
+                    <p id="budget-display" class="font-mono font-bold text-blue-400 text-sm" role="status">R$ 100M</p>
+                </div>
+                <!-- Popularidade -->
+                <div class="glass-light px-4 py-2 rounded-2xl text-center" aria-live="polite" aria-atomic="true">
+                    <p class="text-[9px] text-slate-400 uppercase">Aprovação</p>
+                    <p id="pop-display" class="font-bold text-green-400 text-sm" role="status">80%</p>
+                </div>
+                <!-- Turno -->
+                <div class="glass-light px-4 py-2 rounded-2xl text-center" aria-live="polite" aria-atomic="true">
+                    <p class="text-[9px] text-slate-400 uppercase">Turno</p>
+                    <p id="turno-display" class="font-bold text-white text-sm" role="status">1 / 4</p>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto mt-5 px-4 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        
+        <!-- Esquerda -->
+        <div class="lg:col-span-3 space-y-5">
+            <!-- Indicadores da Cidade -->
+            <div class="glass p-5 rounded-3xl">
+                <h3 class="text-xs font-bold mb-4 flex items-center gap-2 text-slate-300 uppercase tracking-wider">
+                    <i class="fas fa-chart-bar text-blue-400"></i> Indicadores da Cidade
+                </h3>
+                <div class="space-y-4">
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="flex items-center gap-1.5"><i class="fas fa-heart-pulse text-red-400 text-[10px]"></i> Saúde Pública</span>
+                            <span id="ind-saude-val" class="font-bold text-red-400">60%</span>
+                        </div>
+                        <div class="h-1.5 bg-white/10 rounded-full overflow-hidden">
+                            <div id="ind-saude-bar" class="track-fill bg-red-400" style="width:60%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="flex items-center gap-1.5"><i class="fas fa-graduation-cap text-blue-400 text-[10px]"></i> Nível Educacional</span>
+                            <span id="ind-educ-val" class="font-bold text-blue-400">55%</span>
+                        </div>
+                        <div class="h-1.5 bg-white/10 rounded-full overflow-hidden">
+                            <div id="ind-educ-bar" class="track-fill bg-blue-400" style="width:55%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="flex items-center gap-1.5"><i class="fas fa-shield-halved text-emerald-400 text-[10px]"></i> Segurança</span>
+                            <span id="ind-seg-val" class="font-bold text-emerald-400">50%</span>
+                        </div>
+                        <div class="h-1.5 bg-white/10 rounded-full overflow-hidden">
+                            <div id="ind-seg-bar" class="track-fill bg-emerald-400" style="width:50%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="flex items-center gap-1.5"><i class="fas fa-road text-orange-400 text-[10px]"></i> Infraestrutura</span>
+                            <span id="ind-infra-val" class="font-bold text-orange-400">45%</span>
+                        </div>
+                        <div class="h-1.5 bg-white/10 rounded-full overflow-hidden">
+                            <div id="ind-infra-bar" class="track-fill bg-orange-400" style="width:45%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="flex items-center gap-1.5"><i class="fas fa-leaf text-green-400 text-[10px]"></i> Meio Ambiente</span>
+                            <span id="ind-meioambiente-val" class="font-bold text-green-400">40%</span>
+                        </div>
+                        <div class="h-1.5 bg-white/10 rounded-full overflow-hidden">
+                            <div id="ind-meioambiente-bar" class="track-fill bg-green-400" style="width:40%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="flex items-center gap-1.5"><i class="fas fa-masks-theater text-purple-400 text-[10px]"></i> Cultura</span>
+                            <span id="ind-cultura-val" class="font-bold text-purple-400">35%</span>
+                        </div>
+                        <div class="h-1.5 bg-white/10 rounded-full overflow-hidden">
+                            <div id="ind-cultura-bar" class="track-fill bg-purple-400" style="width:35%"></div>
+                        </div>
+                    </div>
+                    <div class="pt-2 border-t border-white/5">
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="flex items-center gap-1.5"><i class="fas fa-star text-yellow-400 text-[10px]"></i> IDH Municipal</span>
+                            <span id="ind-idh-val" class="font-bold text-yellow-400">0.53</span>
+                        </div>
+                        <div class="h-2 bg-white/10 rounded-full overflow-hidden">
+                            <div id="ind-idh-bar" class="track-fill bg-gradient-to-r from-yellow-500 to-yellow-300" style="width:53%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Arrecadação -->
+            <div class="glass p-5 rounded-3xl">
+                <h3 class="text-xs font-bold mb-3 flex items-center gap-2 text-slate-300 uppercase tracking-wider">
+                    <i class="fas fa-hand-holding-dollar text-yellow-500"></i> Arrecadação
+                </h3>
+                <div class="space-y-2 text-xs">
+                    <div class="flex justify-between p-2 bg-white/5 rounded-xl text-slate-300">
+                        <span>ICMS (Consumo)</span> <span class="font-bold text-white">R$ 60M</span>
+                    </div>
+                    <div class="flex justify-between p-2 bg-white/5 rounded-xl text-slate-300">
+                        <span>IPVA / IPTU</span> <span class="font-bold text-white">R$ 25M</span>
+                    </div>
+                    <div class="flex justify-between p-2 bg-white/5 rounded-xl text-slate-300">
+                        <span>Transferências FPM</span> <span class="font-bold text-white">R$ 15M</span>
+                    </div>
+                    <div class="flex justify-between p-2 bg-blue-500/10 rounded-xl border border-blue-500/20">
+                        <span class="font-bold">Total Disponível</span> <span class="font-bold text-blue-400">R$ 100M</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Centro -->
+        <div class="lg:col-span-6 space-y-5">
+
+            <!-- Evento Atual -->
+            <div id="event-area" class="rounded-3xl p-5 shadow-2xl event-card relative overflow-hidden" style="background: linear-gradient(135deg, #1e1b4b, #312e81);" role="region" aria-label="Evento atual" aria-live="polite">
+                <div class="absolute top-0 right-0 p-4 opacity-10 text-8xl" id="event-icon-bg" aria-hidden="true">⚡</div>
+                <div class="relative">
+                    <span id="event-tag" class="text-[9px] bg-white/20 px-2 py-1 rounded-full uppercase font-bold tracking-wider">Evento Urgente</span>
+                    <h4 id="event-title" class="font-extrabold text-lg mt-2 leading-tight">Início de Gestão</h4>
+                    <p id="event-desc" class="text-sm text-indigo-100 mt-1 leading-relaxed">Você assumiu a prefeitura! O povo espera transparência e boas decisões nos gastos públicos.</p>
+                    <div id="event-hint" class="mt-3 text-xs bg-black/20 rounded-xl px-3 py-2 text-yellow-200 hidden" role="note">
+                        <i class="fas fa-lightbulb text-yellow-400 mr-1" aria-hidden="true"></i> <span id="event-hint-text"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Orçamento -->
+            <div class="glass p-6 md:p-7 rounded-3xl relative overflow-hidden" role="region" aria-label="Alocação de orçamento">
+                <div class="absolute top-0 right-0 p-4 opacity-5" aria-hidden="true">
+                    <i class="fas fa-city text-9xl"></i>
+                </div>
+                
+                <div class="flex items-start justify-between mb-6">
+                    <div>
+                        <h2 class="text-xl font-bold">Plano Orçamentário</h2>
+                        <p class="text-slate-400 text-xs mt-1">Turno <span id="turno-sub">1</span> de 4 — aloque os recursos da cidade</p>
+                    </div>
+                    <div id="saldo-badge" class="glass-light px-3 py-1.5 rounded-xl text-center min-w-[80px]" role="status" aria-live="polite" aria-atomic="true">
+                        <p class="text-[9px] text-slate-400 uppercase">Saldo</p>
+                        <p id="saldo-val" class="font-mono font-bold text-blue-400 text-sm">R$ 0M</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6" role="group" aria-label="Sliders de investimento">
+                    <div><label for="inv-saude" class="text-sm font-semibold flex items-center gap-2"><span class="w-6 h-6 bg-red-500/20 rounded-lg flex items-center justify-center" aria-hidden="true"><i class="fas fa-hospital text-red-400 text-xs"></i></span> Saúde</label><div class="flex justify-between mb-2 items-center mt-1"><span id="val-saude" class="text-blue-300 font-bold text-sm" aria-live="polite">20M</span><span id="min-saude-icon" class="hidden text-[9px] text-yellow-400 bg-yellow-400/10 px-1.5 rounded" role="status">Mínimo</span></div><input type="range" id="inv-saude" min="0" max="60" value="20" class="w-full cursor-pointer" aria-label="Investimento em Saúde"><div class="flex justify-between text-[9px] text-slate-500 mt-1"><span>R$ 0M</span><span>R$ 60M</span></div></div>
+                    <div><label for="inv-educacao" class="text-sm font-semibold flex items-center gap-2"><span class="w-6 h-6 bg-blue-500/20 rounded-lg flex items-center justify-center" aria-hidden="true"><i class="fas fa-graduation-cap text-blue-400 text-xs"></i></span> Educação</label><div class="flex justify-between mb-2 items-center mt-1"><span id="val-educacao" class="text-blue-300 font-bold text-sm" aria-live="polite">20M</span><span id="min-educacao-icon" class="hidden text-[9px] text-yellow-400 bg-yellow-400/10 px-1.5 rounded" role="status">Mínimo</span></div><input type="range" id="inv-educacao" min="0" max="60" value="20" class="w-full cursor-pointer" aria-label="Investimento em Educação"><div class="flex justify-between text-[9px] text-slate-500 mt-1"><span>R$ 0M</span><span>R$ 60M</span></div></div>
+                    <div><label for="inv-seguranca" class="text-sm font-semibold flex items-center gap-2"><span class="w-6 h-6 bg-emerald-500/20 rounded-lg flex items-center justify-center" aria-hidden="true"><i class="fas fa-shield-halved text-emerald-400 text-xs"></i></span> Segurança</label><div class="flex justify-between mb-2 items-center mt-1"><span id="val-seguranca" class="text-blue-300 font-bold text-sm" aria-live="polite">20M</span><span id="min-seguranca-icon" class="hidden text-[9px] text-yellow-400 bg-yellow-400/10 px-1.5 rounded" role="status">Mínimo</span></div><input type="range" id="inv-seguranca" min="0" max="60" value="20" class="w-full cursor-pointer" aria-label="Investimento em Segurança"><div class="flex justify-between text-[9px] text-slate-500 mt-1"><span>R$ 0M</span><span>R$ 60M</span></div></div>
+                    <div><label for="inv-infra" class="text-sm font-semibold flex items-center gap-2"><span class="w-6 h-6 bg-orange-500/20 rounded-lg flex items-center justify-center" aria-hidden="true"><i class="fas fa-road text-orange-400 text-xs"></i></span> Infraestrutura</label><div class="flex justify-between mb-2 items-center mt-1"><span id="val-infra" class="text-blue-300 font-bold text-sm" aria-live="polite">15M</span><span id="min-infra-icon" class="hidden text-[9px] text-yellow-400 bg-yellow-400/10 px-1.5 rounded" role="status">Mínimo</span></div><input type="range" id="inv-infra" min="0" max="60" value="15" class="w-full cursor-pointer" aria-label="Investimento em Infraestrutura"><div class="flex justify-between text-[9px] text-slate-500 mt-1"><span>R$ 0M</span><span>R$ 60M</span></div></div>
+                    <div><label for="inv-meioambiente" class="text-sm font-semibold flex items-center gap-2"><span class="w-6 h-6 bg-green-500/20 rounded-lg flex items-center justify-center" aria-hidden="true"><i class="fas fa-leaf text-green-400 text-xs"></i></span> Meio Ambiente</label><div class="flex justify-between mb-2 items-center mt-1"><span id="val-meioambiente" class="text-blue-300 font-bold text-sm" aria-live="polite">10M</span><span id="min-meioambiente-icon" class="hidden text-[9px] text-yellow-400 bg-yellow-400/10 px-1.5 rounded" role="status">Mínimo</span></div><input type="range" id="inv-meioambiente" min="0" max="40" value="10" class="w-full cursor-pointer" aria-label="Investimento em Meio Ambiente"><div class="flex justify-between text-[9px] text-slate-500 mt-1"><span>R$ 0M</span><span>R$ 40M</span></div></div>
+                    <div><label for="inv-cultura" class="text-sm font-semibold flex items-center gap-2"><span class="w-6 h-6 bg-purple-500/20 rounded-lg flex items-center justify-center" aria-hidden="true"><i class="fas fa-masks-theater text-purple-400 text-xs"></i></span> Cultura</label><div class="flex justify-between mb-2 items-center mt-1"><span id="val-cultura" class="text-blue-300 font-bold text-sm" aria-live="polite">10M</span><span id="min-cultura-icon" class="hidden text-[9px] text-yellow-400 bg-yellow-400/10 px-1.5 rounded" role="status">Mínimo</span></div><input type="range" id="inv-cultura" min="0" max="40" value="10" class="w-full cursor-pointer" aria-label="Investimento em Cultura"><div class="flex justify-between text-[9px] text-slate-500 mt-1"><span>R$ 0M</span><span>R$ 40M</span></div></div>
+                </div>
+
+                <div class="mt-6 p-4 bg-white/5 rounded-2xl" role="status" aria-live="polite" aria-atomic="true">
+                    <div class="flex justify-between text-xs mb-2">
+                        <span class="text-slate-400">Total alocado</span>
+                        <span id="total-display" class="font-bold">100M / 100M</span>
+                    </div>
+                    <div class="h-2 bg-white/10 rounded-full overflow-hidden">
+                        <div id="total-bar" class="h-full rounded-full transition-all duration-300 bg-blue-500" style="width:100%" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
+                    </div>
+                </div>
+
+                <button onclick="proximoTurno()" id="btn-next" class="w-full mt-5 btn-primary text-white font-extrabold py-4 rounded-2xl flex items-center justify-center gap-3 group" aria-label="Confirmar alocação">
+                    <i class="fas fa-check-circle" aria-hidden="true"></i> CONFIRMAR <i class="fas fa-arrow-right group-hover:translate-x-1 transition-transform" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="glass p-5 rounded-3xl">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fas fa-chart-line text-blue-400"></i> Aprovação Popular
+                    </h3>
+                    <span class="text-xs text-slate-500">Histórico</span>
+                </div>
+                <div style="position:relative;height:160px;width:100%;"><canvas id="impactChart"></canvas></div>
+            </div>
+        </div>
+
+        <!-- Direita -->
+        <div class="lg:col-span-3 space-y-5">
+
+            <!-- Tutor IA -->
+            <div class="rounded-3xl overflow-hidden" style="background: linear-gradient(135deg, #0c1a3a 0%, #0a2040 100%); border: 1px solid rgba(59,130,246,0.3);" role="region" aria-label="Tutor Fiscal">
+                <div class="p-4 border-b border-blue-500/20 flex items-center gap-3">
+                    <div class="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/30" aria-hidden="true">
+                        <i class="fas fa-robot text-white text-sm"></i>
+                    </div>
+                    <div>
+                        <p class="font-bold text-sm text-blue-200">Tutor Fiscal</p>
+                        <p class="text-[9px] text-blue-400">Educação Cidadã</p>
+                    </div>
+                    <div id="ai-status" class="ml-auto" role="status" aria-label="Status online">
+                        <div class="w-2 h-2 bg-green-400 rounded-full" aria-hidden="true"></div>
+                    </div>
+                </div>
+                <div class="p-4">
+                    <div id="ai-bubble" class="text-xs leading-relaxed text-slate-300 min-h-[100px]" role="log" aria-live="polite" aria-atomic="true">
+                        Bem-vindo! Você tem R$ 100M para alocar. O equilíbrio entre áreas é fundamental.
+                    </div>
+                    <div id="ai-loading" class="hidden flex items-center gap-2 text-xs text-blue-400 mt-2" role="status">
+                        <div class="flex gap-1">
+                            <div class="w-1.5 h-1.5 bg-blue-400 rounded-full animate-bounce" style="animation-delay:0s" aria-hidden="true"></div>
+                            <div class="w-1.5 h-1.5 bg-blue-400 rounded-full animate-bounce" style="animation-delay:0.15s" aria-hidden="true"></div>
+                            <div class="w-1.5 h-1.5 bg-blue-400 rounded-full animate-bounce" style="animation-delay:0.3s" aria-hidden="true"></div>
+                        </div>
+                        <span>Analisando...</span>
+                    </div>
+                    
+                    <div class="mt-4 space-y-1.5" id="quick-questions" role="group" aria-label="Perguntas frequentes">
+                        <p class="text-[9px] text-slate-500 uppercase tracking-wider mb-2">Perguntar:</p>
+                        <button onclick="perguntarIA('O que é o Princípio da Transparência?')" class="w-full text-left text-xs bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 px-3 py-2 rounded-xl transition-colors border border-blue-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">
+                            📖 Transparência Fiscal?
+                        </button>
+                        <button onclick="perguntarIA('Como funciona o princípio do equilíbrio fiscal no orçamento público brasileiro?')" class="w-full text-left text-xs bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 px-3 py-2 rounded-xl transition-colors border border-blue-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">
+                            ⚖️ Equilíbrio Fiscal?
+                        </button>
+                        <button onclick="perguntarIA('O que é a Lei de Responsabilidade Fiscal e como ela impacta gestores municipais?')" class="w-full text-left text-xs bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 px-3 py-2 rounded-xl transition-colors border border-blue-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">
+                            📜 Lei de Responsabilidade?
+                        </button>
+                        <button onclick="perguntarIA('O que é o IDH e como o investimento em saúde e educação afeta o índice de desenvolvimento humano municipal?')" class="w-full text-left text-xs bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 px-3 py-2 rounded-xl transition-colors border border-blue-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">
+                            🌟 Melhorar IDH?
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Conquistas -->
+            <div class="glass p-5 rounded-3xl">
+                <h3 class="text-xs font-bold mb-4 text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                    <i class="fas fa-trophy text-yellow-500" aria-hidden="true"></i> Conquistas
+                </h3>
+                <div class="grid grid-cols-4 gap-2" role="region" aria-label="Conquistas">
+                    <div title="Primeiro Turno" id="badge-1" class="aspect-square bg-slate-800 rounded-xl flex items-center justify-center transition-all opacity-40 hover:opacity-60" role="status" aria-label="Conquista 1 - bloqueada"><i class="fas fa-play text-slate-500 text-xs" aria-hidden="true"></i></div>
+                    <div title="Equilíbrio Fiscal" id="badge-2" class="aspect-square bg-slate-800 rounded-xl flex items-center justify-center transition-all opacity-40 hover:opacity-60" role="status" aria-label="Conquista 2 - bloqueada"><i class="fas fa-scale-balanced text-slate-500 text-xs" aria-hidden="true"></i></div>
+                    <div title="Mestre da Educação" id="badge-3" class="aspect-square bg-slate-800 rounded-xl flex items-center justify-center transition-all opacity-40 hover:opacity-60" role="status" aria-label="Conquista 3 - bloqueada"><i class="fas fa-graduation-cap text-slate-500 text-xs" aria-hidden="true"></i></div>
+                    <div title="Gestor Popular" id="badge-4" class="aspect-square bg-slate-800 rounded-xl flex items-center justify-center transition-all opacity-40 hover:opacity-60" role="status" aria-label="Conquista 4 - bloqueada"><i class="fas fa-heart text-slate-500 text-xs" aria-hidden="true"></i></div>
+                    <div title="Cidade Saudável" id="badge-5" class="aspect-square bg-slate-800 rounded-xl flex items-center justify-center transition-all opacity-40 hover:opacity-60" role="status" aria-label="Conquista 5 - bloqueada"><i class="fas fa-hospital text-slate-500 text-xs" aria-hidden="true"></i></div>
+                    <div title="Tolerância Zero" id="badge-6" class="aspect-square bg-slate-800 rounded-xl flex items-center justify-center transition-all opacity-40 hover:opacity-60" role="status" aria-label="Conquista 6 - bloqueada"><i class="fas fa-shield-halved text-slate-500 text-xs" aria-hidden="true"></i></div>
+                    <div title="Reeleito" id="badge-7" class="aspect-square bg-slate-800 rounded-xl flex items-center justify-center transition-all opacity-40 hover:opacity-60" role="status" aria-label="Conquista 7 - bloqueada"><i class="fas fa-star text-slate-500 text-xs" aria-hidden="true"></i></div>
+                    <div title="Gestor Perfeito" id="badge-8" class="aspect-square bg-slate-800 rounded-xl flex items-center justify-center transition-all opacity-40 hover:opacity-60" role="status" aria-label="Conquista 8 - bloqueada"><i class="fas fa-crown text-slate-500 text-xs" aria-hidden="true"></i></div>
+                </div>
+                <p class="text-[9px] text-slate-600 mt-3 text-center">Passe o mouse para ver as condições</p>
+            </div>
+        </div>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>

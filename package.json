@@ -1,0 +1,44 @@
+{
+  "name": "cidade-transparente-pro",
+  "version": "2.0.0",
+  "description": "Simulador interativo de gestão pública municipal - Aprenda sobre orçamento, transparência fiscal e desenvolvimento urbano",
+  "main": "index.html",
+  "keywords": [
+    "educação",
+    "gestão pública",
+    "simulador",
+    "orçamento",
+    "transparência fiscal",
+    "desenvolvimento humano",
+    "Brasil",
+    "gamificação"
+  ],
+  "author": {
+    "name": "Seu Nome",
+    "url": "https://github.com/seu-usuario"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/seu-usuario/cidade_transparente_pro"
+  },
+  "homepage": "https://seu-usuario.github.io/cidade_transparente_pro",
+  "bugs": {
+    "url": "https://github.com/seu-usuario/cidade_transparente_pro/issues"
+  },
+  "scripts": {
+    "start": "python -m http.server 8000",
+    "serve": "npx http-server",
+    "test": "echo \"No tests configured\" && exit 0"
+  },
+  "dependencies": {},
+  "devDependencies": {},
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "browserslist": [
+    "last 2 versions",
+    "> 1%",
+    "not dead"
+  ]
+}
